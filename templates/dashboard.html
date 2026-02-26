@@ -409,6 +409,55 @@ input[type=text]::placeholder { color:var(--muted); }
 .ip-item:last-child { border-bottom:none; }
 .ip-addr { color:var(--accent); } .ip-req { color:var(--text-dim); }
 
+
+/* ── Auto Scan Button ── */
+.auto-scan-row {
+  margin-top: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.btn-auto-scan {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,100,255,0.1));
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-auto-scan:hover {
+  background: linear-gradient(135deg, rgba(0,212,255,0.25), rgba(0,100,255,0.2));
+  box-shadow: 0 0 16px rgba(0,212,255,0.3);
+  transform: translateY(-1px);
+}
+.btn-auto-scan:active { transform: translateY(0); }
+
+/* File selected indicator */
+.file-selected {
+  margin-top: 0.6rem;
+  padding: 6px 10px;
+  background: rgba(0,255,136,0.08);
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--green);
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+.file-selected.show { display: flex; }
+
 /* Export button */
 .export-row { display:flex; gap:8px; margin-top:1rem; }
 .btn-export {
@@ -476,6 +525,14 @@ input[type=text]::placeholder { color:var(--muted); }
         <input type="file" id="fileInput" accept=".log,.txt">
         <div class="upload-icon">📂</div>
         <div class="upload-text">Drop log file here or <strong>click to browse</strong><br><small>Apache / Nginx access.log</small></div>
+      </div>
+      <div class="file-selected" id="fileSelected">
+        <span>✅</span><span id="selectedFileName">file.log</span>
+      </div>
+      <div class="auto-scan-row" id="autoScanRow" style="display:none">
+        <button class="btn-auto-scan" onclick="uploadFile(window._selectedFile)">
+          🔍 CLICK TO SCAN
+        </button>
       </div>
       <div class="error-msg" id="uploadError"></div>
     </div>
@@ -713,14 +770,21 @@ function toggleSettings() {
 
 // ── Upload ─────────────────────────────────────────
 document.getElementById('fileInput').addEventListener('change', function() {
-  if (this.files[0]) uploadFile(this.files[0]);
+  if (this.files[0]) showScanButton(this.files[0]);
 });
+
+function showScanButton(file) {
+  window._selectedFile = file;
+  document.getElementById('selectedFileName').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+  document.getElementById('fileSelected').classList.add('show');
+  document.getElementById('autoScanRow').style.display = 'flex';
+}
 const uploadBox = document.getElementById('uploadBox');
 uploadBox.addEventListener('dragover', e => { e.preventDefault(); uploadBox.classList.add('drag-over'); });
 uploadBox.addEventListener('dragleave', () => uploadBox.classList.remove('drag-over'));
 uploadBox.addEventListener('drop', e => {
   e.preventDefault(); uploadBox.classList.remove('drag-over');
-  if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer.files[0]) showScanButton(e.dataTransfer.files[0]);
 });
 
 function uploadFile(file) {
