@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log Analyzer by Farhan</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #080c10;
+  --panel:    #0d1117;
+  --panel2:   #111820;
+  --border:   #1a2535;
+  --accent:   #00d4ff;
+  --green:    #00ff88;
+  --red:      #ff3b5c;
+  --orange:   #ff8c00;
+  --yellow:   #ffd700;
+  --muted:    #4a5568;
+  --text:     #c9d1d9;
+  --text-dim: #6e7681;
+  --mono:     'Share Tech Mono', monospace;
+  --main:     'Rajdhani', sans-serif;
+}
+
+/* ── Light Theme ── */
+body.light {
+  --bg:       #f0f4f8;
+  --panel:    #ffffff;
+  --panel2:   #f7fafc;
+  --border:   #d1dce8;
+  --accent:   #0077ff;
+  --green:    #00a859;
+  --red:      #e53e3e;
+  --orange:   #dd6b20;
+  --yellow:   #b7791f;
+  --muted:    #a0aec0;
+  --text:     #1a202c;
+  --text-dim: #718096;
+}
+body.light::before {
+  background-image:
+    linear-gradient(rgba(0,119,255,0.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,119,255,0.05) 1px,transparent 1px);
+}
+body.light header { background: rgba(255,255,255,0.97); }
+body.light .settings-sidebar { background: var(--panel); }
+
+/* Theme Toggle Button */
+.btn-theme {
+  width:38px; height:38px;
+  border:1px solid var(--border); border-radius:8px;
+  background:transparent; color:var(--text);
+  font-size:1.1rem; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:all 0.2s;
+}
+.btn-theme:hover { border-color:var(--accent); background:rgba(0,212,255,0.08); }
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--main);
+  min-height: 100vh;
+  position: relative;
+}
+
+/* ── Animated Background ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(0,100,255,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(0,212,255,0.03) 0%, transparent 70%);
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+  background-size: 50px 50px;
+  mask-image: radial-gradient(ellipse 100% 100% at 50% 50%, black 30%, transparent 100%);
+}
+
+/* Light theme background */
+body.light::before {
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,119,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(0,200,255,0.05) 0%, transparent 60%);
+}
+body.light::after {
+  background-image:
+    linear-gradient(rgba(0,119,255,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,119,255,0.05) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* ── Floating Orbs (decorative) ── */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(80px);
+  opacity: 0.12;
+  animation: float 10s ease-in-out infinite;
+}
+.orb-1 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, #00d4ff, transparent);
+  top: -100px; left: -100px;
+  animation-delay: 0s;
+}
+.orb-2 {
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, #0050ff, transparent);
+  bottom: -80px; right: -80px;
+  animation-delay: -4s;
+}
+.orb-3 {
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, #00ff88, transparent);
+  top: 50%; left: 60%;
+  animation-delay: -7s;
+  opacity: 0.07;
+}
+@keyframes float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(20px, -20px) scale(1.05); }
+  66%       { transform: translate(-15px, 15px) scale(0.95); }
+}
+body.light .orb { opacity: 0.08; }
+
+/* ── Header ── */
+header {
+  position:sticky; top:0; z-index:100;
+  border-bottom:1px solid var(--border);
+  background:rgba(8,12,16,0.97);
+  backdrop-filter:blur(10px);
+  padding:0 2rem;
+  display:flex; align-items:center; justify-content:space-between;
+  height:60px;
+}
+.logo { display:flex; align-items:center; gap:12px; }
+.logo-icon {
+  width:34px; height:34px; border:2px solid var(--accent); border-radius:8px;
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+  animation: glow 2s ease-in-out infinite;
+}
+@keyframes glow {
+  0%,100% { box-shadow:0 0 8px rgba(0,212,255,0.3); }
+  50%      { box-shadow:0 0 20px rgba(0,212,255,0.7); }
+}
+.logo-text { font-size:1.2rem; font-weight:700; letter-spacing:2px; color:#fff; }
+.logo-text span { color:var(--accent); }
+.header-right { display:flex; align-items:center; gap:12px; }
+.status-dot { display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.7rem; color:var(--green); }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:blink 1.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.btn-settings {
+  display:flex; align-items:center; gap:6px;
+  padding:6px 14px; border:1px solid var(--border); border-radius:6px;
+  background:transparent; color:var(--text); font-family:var(--main);
+  font-size:0.85rem; font-weight:600; cursor:pointer; letter-spacing:1px;
+  transition:all 0.2s;
+}
+.btn-settings:hover { border-color:var(--accent); color:var(--accent); }
+
+/* ── Layout ── */
+.app-body { display:flex; position:relative; z-index:1; }
+main { flex:1; padding:1.5rem 2rem; max-width:100%; overflow:hidden; }
+
+/* ── Settings Sidebar ── */
+.settings-sidebar {
+  width:0; overflow:hidden;
+  background:var(--panel);
+  border-left:1px solid var(--border);
+  transition:width 0.3s ease;
+  position:sticky; top:60px;
+  height:calc(100vh - 60px);
+  overflow-y:auto;
+  flex-shrink:0;
+}
+.settings-sidebar.open { width:340px; }
+.settings-inner { padding:1.5rem; width:340px; }
+.settings-title {
+  font-size:0.7rem; font-family:var(--mono); color:var(--accent);
+  letter-spacing:3px; text-transform:uppercase; margin-bottom:1.5rem;
+  padding-bottom:0.75rem; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.settings-close {
+  background:none; border:none; color:var(--text-dim); cursor:pointer;
+  font-size:1.1rem; transition:color 0.2s;
+}
+.settings-close:hover { color:var(--red); }
+
+.settings-group { margin-bottom:1.5rem; }
+.settings-group-title {
+  font-size:0.75rem; font-weight:700; letter-spacing:1px;
+  color:#fff; margin-bottom:0.75rem; text-transform:uppercase;
+  display:flex; align-items:center; gap:6px;
+}
+.settings-group-title::before {
+  content:''; width:3px; height:14px;
+  background:var(--accent); border-radius:2px;
+}
+
+/* Slider */
+.slider-row { margin-bottom:0.75rem; }
+.slider-label {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:0.8rem; color:var(--text-dim); margin-bottom:4px;
+  font-family:var(--mono);
+}
+.slider-label span { color:var(--accent); font-weight:600; }
+input[type=range] {
+  width:100%; height:4px; appearance:none;
+  background:var(--border); border-radius:2px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance:none; width:14px; height:14px;
+  background:var(--accent); border-radius:50%; cursor:pointer;
+  box-shadow:0 0 6px rgba(0,212,255,0.5);
+}
+
+/* Severity selects */
+.severity-row {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:6px;
+}
+.severity-label { font-family:var(--mono); font-size:0.75rem; color:var(--text-dim); }
+select.sev-select {
+  background:var(--panel2); border:1px solid var(--border); border-radius:4px;
+  color:var(--text); font-family:var(--mono); font-size:0.72rem;
+  padding:3px 6px; outline:none; cursor:pointer;
+}
+select.sev-select:focus { border-color:var(--accent); }
+
+/* Paths */
+.path-list { display:flex; flex-direction:column; gap:4px; margin-bottom:8px; max-height:150px; overflow-y:auto; }
+.path-item {
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--panel2); border:1px solid var(--border);
+  border-radius:4px; padding:4px 8px;
+  font-family:var(--mono); font-size:0.72rem; color:var(--text-dim);
+}
+.path-remove {
+  background:none; border:none; color:var(--muted); cursor:pointer;
+  font-size:0.9rem; transition:color 0.2s; padding:0 2px;
+}
+.path-remove:hover { color:var(--red); }
+.path-add-row { display:flex; gap:6px; }
+input.path-input {
+  flex:1; background:var(--panel2); border:1px solid var(--border);
+  border-radius:4px; padding:5px 8px; color:var(--text);
+  font-family:var(--mono); font-size:0.75rem; outline:none;
+}
+input.path-input:focus { border-color:var(--accent); }
+.btn-add {
+  padding:5px 10px; background:rgba(0,212,255,0.1);
+  border:1px solid var(--accent); border-radius:4px;
+  color:var(--accent); font-size:0.75rem; cursor:pointer;
+  font-family:var(--mono); transition:all 0.2s;
+}
+.btn-add:hover { background:rgba(0,212,255,0.2); }
+
+/* Report format */
+.format-row { display:flex; gap:8px; }
+.fmt-btn {
+  flex:1; padding:7px; border:1px solid var(--border); border-radius:6px;
+  background:transparent; color:var(--text-dim); font-family:var(--mono);
+  font-size:0.75rem; cursor:pointer; transition:all 0.2s; text-align:center;
+  letter-spacing:1px;
+}
+.fmt-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(0,212,255,0.1); }
+.fmt-btn:hover:not(.active) { border-color:var(--muted); color:var(--text); }
+
+.btn-apply {
+  width:100%; padding:10px; margin-top:1rem;
+  background:var(--accent); border:none; border-radius:6px;
+  color:#000; font-family:var(--main); font-weight:700;
+  font-size:0.9rem; letter-spacing:1px; cursor:pointer;
+  transition:all 0.2s;
+}
+.btn-apply:hover { background:#fff; box-shadow:0 0 20px rgba(0,212,255,0.4); }
+
+/* ── Section Title ── */
+.section-title {
+  font-size:0.65rem; font-family:var(--mono); color:var(--accent);
+  letter-spacing:3px; text-transform:uppercase; margin-bottom:1rem;
+  display:flex; align-items:center; gap:8px;
+}
+.section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ── Upload Section ── */
+.upload-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+.panel {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:10px; padding:1.2rem; position:relative; overflow:hidden;
+  transition:border-color 0.2s;
+}
+.panel:hover { border-color:rgba(0,212,255,0.2); }
+.panel::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0.4;
+}
+.panel-title { font-size:0.85rem; font-weight:600; letter-spacing:1px; color:#fff; margin-bottom:0.8rem; }
+
+.upload-box {
+  border:2px dashed var(--border); border-radius:8px;
+  padding:1.5rem; text-align:center; cursor:pointer;
+  transition:all 0.2s; position:relative;
+}
+.upload-box:hover,.upload-box.drag-over { border-color:var(--accent); background:rgba(0,212,255,0.04); }
+.upload-box input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.upload-icon { font-size:2rem; margin-bottom:0.4rem; }
+.upload-text { font-size:0.8rem; color:var(--text-dim); font-family:var(--mono); }
+.upload-text strong { color:var(--accent); }
+
+.input-group { display:flex; gap:8px; }
+input[type=text] {
+  flex:1; background:rgba(255,255,255,0.04); border:1px solid var(--border);
+  border-radius:6px; padding:0.55rem 0.9rem; color:var(--text);
+  font-family:var(--mono); font-size:0.82rem; outline:none; transition:border-color 0.2s;
+}
+input[type=text]:focus { border-color:var(--accent); }
+input[type=text]::placeholder { color:var(--muted); }
+.btn-primary {
+  padding:0.55rem 1.1rem; background:var(--accent); border:none;
+  border-radius:6px; color:#000; font-family:var(--main); font-weight:700;
+  font-size:0.82rem; letter-spacing:1px; cursor:pointer; transition:all 0.2s;
+}
+.btn-primary:hover { background:#fff; box-shadow:0 0 16px rgba(0,212,255,0.4); }
+.quick-paths { margin-top:0.7rem; display:flex; flex-wrap:wrap; gap:5px; }
+.quick-btn {
+  font-size:0.68rem; font-family:var(--mono); padding:3px 9px;
+  border:1px solid var(--border); border-radius:4px;
+  background:transparent; color:var(--text-dim); cursor:pointer; transition:all 0.2s;
+}
+.quick-btn:hover { border-color:var(--accent); color:var(--accent); }
+.error-msg {
+  background:rgba(255,59,92,0.1); border:1px solid rgba(255,59,92,0.3);
+  border-radius:6px; padding:8px 12px; color:var(--red);
+  font-family:var(--mono); font-size:0.8rem; margin-top:0.7rem; display:none;
+}
+
+/* ── Stats ── */
+.stats-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:0.8rem; margin-bottom:1.5rem; }
+.stat-card {
+  background:var(--panel); border:1px solid var(--border);
+  border-radius:10px; padding:1rem; text-align:center;
+  opacity:0; transform:translateY(8px); transition:all 0.4s;
+}
+.stat-card.visible { opacity:1; transform:translateY(0); }
+.stat-number { font-size:1.8rem; font-weight:700; font-family:var(--mono); line-height:1; margin-bottom:3px; }
+.stat-label  { font-size:0.65rem; letter-spacing:1px; color:var(--text-dim); text-transform:uppercase; }
+.stat-card.total    .stat-number { color:var(--accent); }
+.stat-card.critical .stat-number { color:var(--red); }
+.stat-card.high     .stat-number { color:var(--orange); }
+.stat-card.medium   .stat-number { color:var(--yellow); }
+.stat-card.ips      .stat-number { color:var(--green); }
+
+/* ── Results ── */
+.results-grid { display:grid; grid-template-columns:2fr 1fr; gap:1rem; }
+.alert-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+.alert-table th {
+  text-align:left; font-family:var(--mono); font-size:0.62rem;
+  letter-spacing:2px; color:var(--text-dim); padding:0.55rem 0.7rem;
+  border-bottom:1px solid var(--border); text-transform:uppercase;
+}
+.alert-table td { padding:0.65rem 0.7rem; border-bottom:1px solid rgba(26,37,53,0.5); vertical-align:middle; }
+.alert-table tr:hover td { background:rgba(0,212,255,0.03); }
+.badge {
+  display:inline-block; padding:2px 7px; border-radius:4px;
+  font-size:0.62rem; font-family:var(--mono); font-weight:600; letter-spacing:1px;
+}
+.badge-CRITICAL { background:rgba(255,59,92,0.15);  color:var(--red);    border:1px solid rgba(255,59,92,0.3); }
+.badge-HIGH     { background:rgba(255,140,0,0.15);   color:var(--orange); border:1px solid rgba(255,140,0,0.3); }
+.badge-MEDIUM   { background:rgba(255,215,0,0.15);   color:var(--yellow); border:1px solid rgba(255,215,0,0.3); }
+.badge-LOW      { background:rgba(0,255,136,0.15);   color:var(--green);  border:1px solid rgba(0,255,136,0.3); }
+.ip-text    { font-family:var(--mono); color:var(--accent); font-size:0.78rem; }
+.type-text  { font-weight:600; color:#fff; font-size:0.78rem; }
+.detail-text{ color:var(--text-dim); font-size:0.75rem; max-width:280px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.table-wrap { max-height:420px; overflow-y:auto; }
+
+.side-panels { display:flex; flex-direction:column; gap:1rem; }
+.status-bar-item { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.status-code { font-family:var(--mono); font-size:0.75rem; width:36px; color:var(--text); }
+.bar-bg { flex:1; height:5px; background:rgba(255,255,255,0.05); border-radius:3px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:3px; transition:width 1s ease; width:0; }
+.bar-200{background:var(--green)} .bar-404{background:var(--yellow)}
+.bar-403{background:var(--orange)} .bar-401{background:var(--red)}
+.bar-500{background:#ff00ff} .bar-other{background:var(--muted)}
+.bar-count { font-family:var(--mono); font-size:0.7rem; color:var(--text-dim); width:28px; text-align:right; }
+.ip-item {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:7px 0; border-bottom:1px solid rgba(26,37,53,0.5);
+  font-family:var(--mono); font-size:0.75rem;
+}
+.ip-item:last-child { border-bottom:none; }
+.ip-addr { color:var(--accent); } .ip-req { color:var(--text-dim); }
+
+/* Export button */
+.export-row { display:flex; gap:8px; margin-top:1rem; }
+.btn-export {
+  flex:1; padding:8px; border:1px solid var(--border); border-radius:6px;
+  background:transparent; color:var(--text-dim); font-family:var(--mono);
+  font-size:0.75rem; cursor:pointer; transition:all 0.2s; letter-spacing:1px;
+}
+.btn-export:hover { border-color:var(--accent); color:var(--accent); background:rgba(0,212,255,0.05); }
+
+/* Loading */
+.loading { display:none; text-align:center; padding:3rem; }
+.loading.active { display:block; }
+.spinner {
+  width:36px; height:36px; border:3px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin 0.8s linear infinite; margin:0 auto 1rem;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+.loading-text { font-family:var(--mono); font-size:0.78rem; color:var(--text-dim); }
+
+#results { display:none; }
+#results.visible { display:block; }
+
+.empty-state { text-align:center; padding:3rem 2rem; color:var(--text-dim); }
+.empty-icon { font-size:2.5rem; margin-bottom:0.8rem; opacity:0.3; }
+.empty-text { font-family:var(--mono); font-size:0.82rem; }
+
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+@media(max-width:900px) {
+  .upload-grid,.results-grid,.stats-grid { grid-template-columns:1fr; }
+  .settings-sidebar.open { width:100%; position:fixed; top:60px; right:0; z-index:200; }
+}
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🛡</div>
+    <div class="logo-text">LOG <span>ANALYZER</span> <span style="font-size:0.7rem;color:var(--text-dim);font-weight:400;letter-spacing:1px">by Farhan</span></div>
+  </div>
+  <div class="header-right">
+    <div class="status-dot"><div class="dot"></div>SYSTEM ONLINE</div>
+    <button class="btn-theme" id="themeBtn" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+    <button class="btn-settings" onclick="toggleSettings()">⚙ SETTINGS</button>
+  </div>
+</header>
+
+<div class="app-body">
+<main>
+
+  <!-- Upload -->
+  <div class="section-title">// INPUT SOURCE</div>
+  <div class="upload-grid">
+    <div class="panel">
+      <div class="panel-title">📁 Upload Log File</div>
+      <div class="upload-box" id="uploadBox">
+        <input type="file" id="fileInput" accept=".log,.txt">
+        <div class="upload-icon">📂</div>
+        <div class="upload-text">Drop log file here or <strong>click to browse</strong><br><small>Apache / Nginx access.log</small></div>
+      </div>
+      <div class="error-msg" id="uploadError"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">⚡ Analyze by File Path</div>
+      <p style="font-size:0.78rem;color:var(--text-dim);margin-bottom:0.7rem;font-family:var(--mono)">Enter absolute path to log file</p>
+      <div class="input-group">
+        <input type="text" id="pathInput" placeholder="/var/log/apache2/access.log">
+        <button class="btn-primary" onclick="analyzePath()">SCAN</button>
+      </div>
+      <div class="quick-paths">
+        <span style="font-size:0.68rem;color:var(--text-dim);font-family:var(--mono)">Quick:</span>
+        <button class="quick-btn" onclick="setPath('/var/log/apache2/access.log')">Apache</button>
+        <button class="quick-btn" onclick="setPath('/var/log/nginx/access.log')">Nginx</button>
+        <button class="quick-btn" onclick="setPath('sample_access.log')">Sample</button>
+      </div>
+      <div class="error-msg" id="pathError"></div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Analyzing log entries...</div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="section-title">// THREAT SUMMARY</div>
+    <div class="stats-grid">
+      <div class="stat-card total">   <div class="stat-number" id="statTotal">0</div>    <div class="stat-label">Total Alerts</div></div>
+      <div class="stat-card critical"><div class="stat-number" id="statCritical">0</div> <div class="stat-label">Critical</div></div>
+      <div class="stat-card high">    <div class="stat-number" id="statHigh">0</div>     <div class="stat-label">High</div></div>
+      <div class="stat-card medium">  <div class="stat-number" id="statMedium">0</div>   <div class="stat-label">Medium</div></div>
+      <div class="stat-card ips">     <div class="stat-number" id="statIPs">0</div>      <div class="stat-label">Unique IPs</div></div>
+    </div>
+
+    <div class="results-grid">
+      <div class="panel">
+        <div class="panel-title">⚠️ Threat Alerts</div>
+        <div class="table-wrap">
+          <table class="alert-table">
+            <thead><tr><th>#</th><th>Type</th><th>Severity</th><th>Source IP</th><th>Detail</th></tr></thead>
+            <tbody id="alertTableBody"></tbody>
+          </table>
+          <div class="empty-state" id="noAlerts" style="display:none">
+            <div class="empty-icon">✅</div>
+            <div class="empty-text">No threats detected</div>
+          </div>
+        </div>
+        <div class="export-row">
+          <button class="btn-export" onclick="exportReport('txt')">⬇ Export TXT</button>
+          <button class="btn-export" onclick="exportReport('json')">⬇ Export JSON</button>
+        </div>
+      </div>
+
+      <div class="side-panels">
+        <div class="panel">
+          <div class="panel-title">📊 Status Codes</div>
+          <div id="statusBars"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">🌐 Top Source IPs</div>
+          <div id="topIPs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Settings Sidebar -->
+<div class="settings-sidebar" id="settingsSidebar">
+  <div class="settings-inner">
+    <div class="settings-title">
+      ⚙ SETTINGS
+      <button class="settings-close" onclick="toggleSettings()">✕</button>
+    </div>
+
+    <!-- Thresholds -->
+    <div class="settings-group">
+      <div class="settings-group-title">Detection Thresholds</div>
+
+      <div class="slider-row">
+        <div class="slider-label">Brute Force Limit <span id="bfVal">5</span></div>
+        <input type="range" min="2" max="20" value="5" id="bfSlider"
+               oninput="document.getElementById('bfVal').textContent=this.value">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">DoS Request Limit <span id="dosVal">10</span></div>
+        <input type="range" min="5" max="100" value="10" id="dosSlider"
+               oninput="document.getElementById('dosVal').textContent=this.value">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">Dir Scan Limit <span id="dirVal">4</span></div>
+        <input type="range" min="2" max="20" value="4" id="dirSlider"
+               oninput="document.getElementById('dirVal').textContent=this.value">
+      </div>
+    </div>
+
+    <!-- Severity Levels -->
+    <div class="settings-group">
+      <div class="settings-group-title">Alert Severity Levels</div>
+      <div id="severityRows"></div>
+    </div>
+
+    <!-- Suspicious Paths -->
+    <div class="settings-group">
+      <div class="settings-group-title">Suspicious Paths</div>
+      <div class="path-list" id="pathList"></div>
+      <div class="path-add-row">
+        <input type="text" class="path-input" id="newPathInput" placeholder="/new-path">
+        <button class="btn-add" onclick="addPath()">+ ADD</button>
+      </div>
+    </div>
+
+    <!-- Report Format -->
+    <div class="settings-group">
+      <div class="settings-group-title">Default Report Format</div>
+      <div class="format-row">
+        <button class="fmt-btn active" id="fmt-txt"  onclick="setFormat('txt')">TXT</button>
+        <button class="fmt-btn"        id="fmt-json" onclick="setFormat('json')">JSON</button>
+      </div>
+    </div>
+
+    <button class="btn-apply" onclick="applySettings()">✓ APPLY SETTINGS</button>
+  </div>
+</div>
+</div><!-- /app-body -->
+
+<script>
+// ── State ──────────────────────────────────────────
+let currentResult = null;
+let reportFormat  = 'txt';
+
+const DEFAULT_PATHS = [
+  "/admin","/phpmyadmin","/wp-admin","/wp-login",
+  "/.env","/backup","/config","/.git",
+  "/etc/passwd","/shell","/cmd","/eval"
+];
+
+const SEVERITY_TYPES = [
+  "BRUTE FORCE","SQL INJECTION","XSS ATTEMPT",
+  "DIRECTORY SCAN","POSSIBLE DoS","SUSPICIOUS PATH"
+];
+
+let currentPaths    = [...DEFAULT_PATHS];
+let currentSeverity = {
+  "BRUTE FORCE":    "CRITICAL",
+  "SQL INJECTION":  "CRITICAL",
+  "XSS ATTEMPT":    "CRITICAL",
+  "DIRECTORY SCAN": "HIGH",
+  "POSSIBLE DoS":   "HIGH",
+  "SUSPICIOUS PATH":"MEDIUM"
+};
+
+// ── Init Settings UI ───────────────────────────────
+function initSettings() {
+  // Paths
+  renderPaths();
+  // Severity rows
+  const cont = document.getElementById('severityRows');
+  cont.innerHTML = '';
+  SEVERITY_TYPES.forEach(type => {
+    const row = document.createElement('div');
+    row.className = 'severity-row';
+    row.innerHTML = `
+      <span class="severity-label">${type}</span>
+      <select class="sev-select" id="sev-${type.replace(/ /g,'_')}">
+        <option value="CRITICAL" ${currentSeverity[type]==='CRITICAL'?'selected':''}>CRITICAL</option>
+        <option value="HIGH"     ${currentSeverity[type]==='HIGH'?'selected':''}>HIGH</option>
+        <option value="MEDIUM"   ${currentSeverity[type]==='MEDIUM'?'selected':''}>MEDIUM</option>
+        <option value="LOW"      ${currentSeverity[type]==='LOW'?'selected':''}>LOW</option>
+      </select>`;
+    cont.appendChild(row);
+  });
+}
+
+function renderPaths() {
+  const list = document.getElementById('pathList');
+  list.innerHTML = '';
+  currentPaths.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'path-item';
+    div.innerHTML = `<span>${p}</span><button class="path-remove" onclick="removePath(${i})">✕</button>`;
+    list.appendChild(div);
+  });
+}
+
+function addPath() {
+  const val = document.getElementById('newPathInput').value.trim();
+  if (val && !currentPaths.includes(val)) {
+    currentPaths.push(val);
+    renderPaths();
+    document.getElementById('newPathInput').value = '';
+  }
+}
+
+function removePath(i) {
+  currentPaths.splice(i, 1);
+  renderPaths();
+}
+
+function setFormat(fmt) {
+  reportFormat = fmt;
+  document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('fmt-' + fmt).classList.add('active');
+}
+
+function applySettings() {
+  SEVERITY_TYPES.forEach(type => {
+    const sel = document.getElementById('sev-' + type.replace(/ /g,'_'));
+    if (sel) currentSeverity[type] = sel.value;
+  });
+  showToast('Settings applied!');
+}
+
+function getSettings() {
+  return {
+    brute_force_threshold: parseInt(document.getElementById('bfSlider').value),
+    dos_threshold:         parseInt(document.getElementById('dosSlider').value),
+    dir_scan_threshold:    parseInt(document.getElementById('dirSlider').value),
+    suspicious_paths:      currentPaths,
+    severity_map:          currentSeverity,
+    report_format:         reportFormat
+  };
+}
+
+// ── Toggle Sidebar ─────────────────────────────────
+function toggleSettings() {
+  document.getElementById('settingsSidebar').classList.toggle('open');
+}
+
+// ── Upload ─────────────────────────────────────────
+document.getElementById('fileInput').addEventListener('change', function() {
+  if (this.files[0]) uploadFile(this.files[0]);
+});
+const uploadBox = document.getElementById('uploadBox');
+uploadBox.addEventListener('dragover', e => { e.preventDefault(); uploadBox.classList.add('drag-over'); });
+uploadBox.addEventListener('dragleave', () => uploadBox.classList.remove('drag-over'));
+uploadBox.addEventListener('drop', e => {
+  e.preventDefault(); uploadBox.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+});
+
+function uploadFile(file) {
+  const formData = new FormData();
+  formData.append('logfile', file);
+  formData.append('settings', JSON.stringify(getSettings()));
+  showLoading();
+  fetch('/analyze', { method:'POST', body:formData })
+    .then(r => r.json())
+    .then(data => { hideLoading(); if (data.error) { showError('uploadError', data.error); return; } renderResults(data); })
+    .catch(() => { hideLoading(); showError('uploadError', 'Failed to analyze file.'); });
+}
+
+function analyzePath() {
+  const path = document.getElementById('pathInput').value.trim();
+  if (!path) { showError('pathError', 'Please enter a file path'); return; }
+  showLoading();
+  fetch('/analyze-path', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ path, settings: getSettings() })
+  })
+  .then(r => r.json())
+  .then(data => { hideLoading(); if (data.error) { showError('pathError', data.error); return; } renderResults(data); })
+  .catch(() => { hideLoading(); showError('pathError', 'Failed to connect.'); });
+}
+
+function setPath(p) { document.getElementById('pathInput').value = p; }
+
+function showLoading() {
+  document.getElementById('loading').classList.add('active');
+  document.getElementById('results').classList.remove('visible');
+}
+function hideLoading() { document.getElementById('loading').classList.remove('active'); }
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠ ' + msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+
+// ── Render Results ─────────────────────────────────
+function renderResults(data) {
+  currentResult = data;
+  document.getElementById('results').classList.add('visible');
+  animateNumber('statTotal',    data.total_alerts);
+  animateNumber('statCritical', data.critical || 0);
+  animateNumber('statHigh',     data.high || 0);
+  animateNumber('statMedium',   data.medium || 0);
+  animateNumber('statIPs',      data.unique_ips);
+  document.querySelectorAll('.stat-card').forEach((c,i) => setTimeout(() => c.classList.add('visible'), i*80));
+
+  // Alerts
+  const tbody = document.getElementById('alertTableBody');
+  tbody.innerHTML = '';
+  if (data.alerts.length === 0) {
+    document.getElementById('noAlerts').style.display = 'block';
+  } else {
+    document.getElementById('noAlerts').style.display = 'none';
+    data.alerts.forEach((a, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="color:var(--text-dim);font-family:var(--mono);font-size:0.72rem">${i+1}</td>
+        <td><span class="type-text">${a.type}</span></td>
+        <td><span class="badge badge-${a.severity}">${a.severity}</span></td>
+        <td><span class="ip-text">${a.ip}</span></td>
+        <td><span class="detail-text" title="${a.detail}">${a.detail}</span></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Status bars
+  const sb = document.getElementById('statusBars');
+  sb.innerHTML = '';
+  const total = Object.values(data.status_codes).reduce((a,b)=>a+b,0);
+  Object.entries(data.status_codes).sort().forEach(([code, count]) => {
+    const pct = Math.round((count/total)*100);
+    const cls = code==='200'?'bar-200':code==='404'?'bar-404':code==='403'?'bar-403':code==='401'?'bar-401':code==='500'?'bar-500':'bar-other';
+    sb.innerHTML += `<div class="status-bar-item">
+      <span class="status-code">${code}</span>
+      <div class="bar-bg"><div class="bar-fill ${cls}" data-pct="${pct}"></div></div>
+      <span class="bar-count">${count}</span></div>`;
+  });
+  setTimeout(() => document.querySelectorAll('.bar-fill').forEach(b => b.style.width = b.dataset.pct+'%'), 100);
+
+  // Top IPs
+  const ti = document.getElementById('topIPs');
+  ti.innerHTML = '';
+  data.top_ips.forEach(([ip, count]) => {
+    ti.innerHTML += `<div class="ip-item"><span class="ip-addr">${ip}</span><span class="ip-req">${count} reqs</span></div>`;
+  });
+}
+
+// ── Export ─────────────────────────────────────────
+function exportReport(fmt) {
+  if (!currentResult) { showToast('No results to export!'); return; }
+  fetch('/export', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ result: currentResult, format: fmt })
+  })
+  .then(r => r.blob())
+  .then(blob => {
+    const ext  = fmt === 'json' ? 'json' : 'txt';
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `soc_report.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
+
+// ── Helpers ────────────────────────────────────────
+function animateNumber(id, target) {
+  const el = document.getElementById(id);
+  let cur = 0;
+  const step = Math.ceil(target / 20);
+  const iv = setInterval(() => {
+    cur = Math.min(cur + step, target);
+    el.textContent = cur;
+    if (cur >= target) clearInterval(iv);
+  }, 40);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--accent);
+    border-radius:8px;padding:10px 16px;font-family:var(--mono);font-size:0.8rem;color:var(--accent);z-index:999;
+    animation:fadeIn 0.3s ease`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+
+// ── Theme Toggle ───────────────────────────────────
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  document.getElementById('themeBtn').textContent = isLight ? '🌙' : '☀️';
+  localStorage.setItem('theme', isLight ? 'light' : 'dark');
+}
+
+// Load saved theme
+(function() {
+  if (localStorage.getItem('theme') === 'light') {
+    document.body.classList.add('light');
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('themeBtn');
+      if (btn) btn.textContent = '🌙';
+    });
+  }
+})();
+
+// Init
+initSettings();
+</script>
+</body>
+</html>
